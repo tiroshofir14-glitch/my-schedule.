@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+  <meta charset="UTF-8">
+  <title>מערכת שעות אישית</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f4f8;
+      margin: 0;
+      padding: 20px;
+      direction: rtl;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 15px;
+      margin: 15px 0;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: center;
+    }
+    th {
+      background: #4CAF50;
+      color: white;
+    }
+    td input {
+      width: 95%;
+      padding: 6px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      text-align: center;
+    }
+    button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin: 2px;
+      font-size: 14px;
+    }
+    button:hover {
+      background: #45a049;
+    }
+    input[type="text"] {
+      padding: 8px;
+      margin: 5px 0;
+      width: 70%;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    li {
+      background: #e8f5e9;
+      margin: 5px 0;
+      padding: 8px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .actions {
+      display: flex;
+      gap: 5px;
+    }
+  </style>
+</head>
+<body>
+  <h1>📅 מערכת שעות אישית</h1>
+
+  <div class="card">
+    <h2>מערכת שעות</h2>
+    <table id="schedule">
+      <tr>
+        <th>יום</th>
+        <th>מקצועות</th>
+      </tr>
+      <tr><td>ראשון</td><td><input data-day="ראשון" value="מתמטיקה, עברית"></td></tr>
+      <tr><td>שני</td><td><input data-day="שני" value="אנגלית, היסטוריה"></td></tr>
+      <tr><td>שלישי</td><td><input data-day="שלישי" value="מדעים, ספורט"></td></tr>
+      <tr><td>רביעי</td><td><input data-day="רביעי" value="תנ&quot;ך, גיאוגרפיה"></td></tr>
+      <tr><td>חמישי</td><td><input data-day="חמישי" value="עברית, מחשבים"></td></tr>
+    </table>
+    <button onclick="showTomorrow()">מה יש מחר?</button>
+    <p id="tomorrow"></p>
+  </div>
+
+  <div class="card">
+    <h2>🎒 מה להביא</h2>
+    <input type="text" id="itemInput" placeholder="הוסף פריט...">
+    <button onclick="addItem()">הוסף</button>
+    <ul id="itemsList"></ul>
+  </div>
+
+  <div class="card">
+    <h2>📝 שיעורי בית</h2>
+    <input type="text" id="hwInput" placeholder="הוסף שיעורי בית...">
+    <button onclick="addHW()">הוסף</button>
+    <ul id="hwList"></ul>
+  </div>
+
+  <div class="card">
+    <h2>⭐ אירועים מיוחדים</h2>
+    <input type="text" id="eventInput" placeholder="הוסף אירוע...">
+    <button onclick="addEvent()">הוסף</button>
+    <ul id="eventList"></ul>
+  </div>
+
+  <script>
+    function showTomorrow() {
+      const days = ["ראשון","שני","שלישי","רביעי","חמישי"];
+      let today = new Date().getDay(); // 0=ראשון
+      let tomorrow = (today + 1) % 6;
+      let dayName = days[tomorrow];
+      let inputs = document.querySelectorAll('#schedule input');
+      let subjects = "";
+      inputs.forEach(input => {
+        if (input.dataset.day === dayName) {
+          subjects = input.value;
+        }
+      });
+      document.getElementById("tomorrow").innerText = "מחר ("+dayName+"): " + subjects;
+    }
+
+    // שמירת רשימות
+    function saveList(listId) {
+      const items = [];
+      document.querySelectorAll(`#${listId} li span`).forEach(span => {
+        items.push(span.innerText);
+      });
+      localStorage.setItem(listId, JSON.stringify(items));
+    }
+
+    function loadList(listId, addFunc) {
+      const data = JSON.parse(localStorage.getItem(listId) || "[]");
+      data.forEach(text => addFunc(text));
+    }
+
+    function createListItem(text, listId) {
+      let li = document.createElement("li");
+      let span = document.createElement("span");
+      span.innerText = text;
+
+      let actions = document.createElement("div");
+      actions.className = "actions";
+
+      let editBtn = document.createElement("button");
+      editBtn.innerText = "✏️";
+      editBtn.onclick = () => {
+        let newText = prompt("ערוך:", span.innerText);
+        if (newText) {
+          span.innerText = newText;
+          saveList(listId);
+        }
+      };
+
+      let deleteBtn = document.createElement("button");
+      deleteBtn.innerText = "🗑️";
+      deleteBtn.onclick = () => {
+        li.remove();
+        saveList(listId);
+      };
+
+      actions.appendChild(editBtn);
+      actions.appendChild(deleteBtn);
+
+      li.appendChild(span);
+      li.appendChild(actions);
+
+      document.getElementById(listId).appendChild(li);
+
+      saveList(listId);
+    }
+
+    function addItem(text=null) {
+      let input = document.getElementById("itemInput");
+      let value = text || input.value;
+      if (value.trim() !== "") {
+        createListItem(value, "itemsList");
+        if (!text) input.value = "";
+      }
+    }
+
+    function addHW(text=null) {
+      let input = document.getElementById("hwInput");
+      let value = text || input.value;
+      if (value.trim() !== "") {
+        createListItem(value, "hwList");
+        if (!text) input.value = "";
+      }
+    }
+
+    function addEvent(text=null) {
+      let input = document.getElementById("eventInput");
+      let value = text || input.value;
+      if (value.trim() !== "") {
+        createListItem(value, "eventList");
+        if (!text) input.value = "";
+      }
+    }
+
+    // שמירת מערכת שעות
+    function saveSchedule() {
+      let data = {};
+      document.querySelectorAll("#schedule input").forEach(input => {
+        data[input.dataset.day] = input.value;
+      });
+      localStorage.setItem("schedule", JSON.stringify(data));
+    }
+
+    function loadSchedule() {
+      const data = JSON.parse(localStorage.getItem("schedule") || "{}");
+      document.querySelectorAll("#schedule input").forEach(input => {
+        if (data[input.dataset.day]) {
+          input.value = data[input.dataset.day];
+        }
+        input.oninput = saveSchedule;
+      });
+    }
+
+    // טוען נתונים ששמורים
+    window.onload = () => {
+      loadList("itemsList", addItem);
+      loadList("hwList", addHW);
+      loadList("eventList", addEvent);
+      loadSchedule();
+    };
+  </script>
+</body>
+</html>
